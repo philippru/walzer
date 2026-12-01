@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Walzer – a daily number puzzle from Vienna</title>
+<meta name="description" content="Every number needs a dance partner: the same number, exactly that many cells away. A daily number puzzle from Vienna.">
+<link rel="canonical" href="https://philippru.github.io/walzer/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://philippru.github.io/walzer/">
+<meta property="og:title" content="Walzer – a daily number puzzle from Vienna">
+<meta property="og:description" content="Every number needs a dance partner: the same number, exactly that many cells away. One solution. Can you beat my time?">
+<meta property="og:image" content="https://philippru.github.io/walzer/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#2a0a15">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%232a0a15'/%3E%3Crect x='12' y='34' width='30' height='32' rx='7' fill='%23e9c37a'/%3E%3Crect x='58' y='34' width='30' height='32' rx='7' fill='%23e9c37a'/%3E%3Crect x='40' y='48' width='20' height='4' fill='%23e9c37a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: festlich, aber ruhig – ein Rätsel für die Kaffeepause, mit einem Hauch Opernball.
+   IDEA: ein Ballsaal-Parkett – jede Zahl ist ein Tänzer, der seinen Partner sucht.
+   PICTURE: das Spielfeld als Parkett; gefundene Paare verbindet ein goldenes Band.
+   COLOUR and TYPE: tiefes Bordeaux als Grund, Champagner-Gold als Akzent, Elfenbein für Zahlen; Josefin Sans (Art-déco-Anklang).
+   LAYOUT: Kopfzeile, Brett, Zahlenleiste, Werkzeuge, Regeln. */
+:root{color-scheme:dark;--bg:#2a0a15;--bg2:#3d1020;--cell:#4a1527;--cell2:#55192e;--ink:#fbf1e4;--mute:#d9b9b9;--gold:#e9c37a;--glow:#ffe6b0;--bad:#ff7a6b;--line:#6a2a3e}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#4a1427 0%,var(--bg) 62%) fixed,var(--bg);color:var(--ink);font:16px/1.55 "Josefin Sans",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-size:36px;line-height:1.05;margin:0;font-weight:700;letter-spacing:.01em}
+h1 span{color:var(--gold)}
+.sub{color:var(--mute);font-size:14px;margin:4px 0 0}
+.hr{display:flex;gap:8px;align-items:center}
+.lang{font:inherit;font-size:14px;font-weight:600;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:12px;min-height:44px;min-width:48px;cursor:pointer}
+.timer{font-variant-numeric:tabular-nums;font-weight:600;font-size:20px;background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:8px 14px 6px;white-space:nowrap}
+.modes{display:flex;gap:6px;flex-wrap:wrap;margin:18px 0 14px}
+.modes button,.tools button,.btn{font:inherit;font-size:15px;color:var(--ink);background:var(--bg2);border:1px solid var(--line);border-radius:999px;padding:10px 16px 8px;min-height:44px;cursor:pointer}
+.modes button[aria-pressed=true]{background:var(--gold);color:#3a1a00;border-color:var(--gold);font-weight:700}
+button:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
+.boardbox{position:relative;background:linear-gradient(180deg,#4d1729,#36101d);border:1px solid var(--line);border-radius:22px;padding:clamp(8px,2.4vw,14px);box-shadow:0 20px 50px #0008,inset 0 1px 0 #ffffff14}
+.bwrap{position:relative}
+.board{display:grid;gap:clamp(3px,.8vw,5px);aspect-ratio:1;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+.links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.c{position:relative;min-height:0;overflow:hidden;line-height:1;border:0;border-radius:clamp(6px,1.6vw,10px);padding:0;cursor:pointer;color:var(--ink);font:inherit;font-weight:700;font-size:clamp(18px,6vw,30px);display:grid;place-items:center;padding-top:.12em;background:var(--cell)}
+.c.alt{background:var(--cell2)}
+.c.given{color:var(--gold)}
+.c.sel{box-shadow:inset 0 0 0 3px var(--glow);background:#6a2238}
+.c.same{background:#5e1d33}
+.c.bad{color:var(--bad);box-shadow:inset 0 0 0 2px var(--bad)}
+.c.paired{color:#3a1a00;background:var(--gold)}
+.c.paired.given{background:#f3d99f}
+.c.hint{animation:pulse 1s ease 2}
+.small .c{font-size:clamp(15px,4.6vw,24px)}
+@keyframes pulse{50%{box-shadow:inset 0 0 0 4px var(--glow)}}
+@media (prefers-reduced-motion:reduce){.c.hint{animation:none;box-shadow:inset 0 0 0 4px var(--glow)}}
+.pad{display:grid;grid-template-columns:repeat(var(--n,6),minmax(0,1fr));gap:6px;margin-top:12px}
+.pad button{font:inherit;font-weight:700;font-size:clamp(18px,5vw,22px);min-height:52px;padding-inline:0;border-radius:14px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer;padding-top:4px}
+.pad button:active{background:var(--gold);color:#3a1a00}
+.status{min-height:24px;margin:12px 2px 0;color:var(--mute);font-size:15px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tools button{flex:1 1 auto}
+.loading{position:absolute;inset:0;display:grid;place-items:center;background:#2a0a15cc;border-radius:22px;font-weight:600;color:var(--glow)}
+.loading[hidden]{display:none}
+.rules{margin-top:22px;background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:4px 18px}
+.rules summary{cursor:pointer;font-weight:700;padding:12px 0;min-height:44px;display:flex;align-items:center}
+.rules ol{padding-left:20px;margin:0 0 10px}
+.rules li{margin:6px 0}
+.rules p{color:var(--mute);font-size:15px}
+.ex{display:flex;gap:4px;margin:6px 0 12px}
+.ex span{width:34px;height:34px;border-radius:7px;background:var(--cell);display:grid;place-items:center;font-weight:700;padding-top:3px}
+.ex span.p{background:var(--gold);color:#3a1a00}
+.win{position:fixed;inset:0;display:grid;place-items:center;background:#14040acc;padding:16px;z-index:5}
+.win[hidden]{display:none}
+.card{max-width:380px;width:100%;background:var(--bg2);border:1px solid var(--gold);border-radius:22px;padding:26px;text-align:center;box-shadow:0 0 60px #e9c37a33}
+.card h2{font-size:32px;line-height:1.05;margin:6px 0 6px}
+.card .big{font-size:48px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
+.card p{color:var(--mute);margin:6px 0 16px}
+.card .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.btn.primary{background:var(--gold);color:#3a1a00;border-color:var(--gold);font-weight:700}
+.foot{color:var(--mute);font-size:13px;margin-top:18px;text-align:center}
+.foot a{color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 id="h1">Wal<span>zer</span></h1>
+      <p class="sub" id="sub"></p>
+    </div>
+    <div class="hr"><button class="lang" id="lang" aria-label="Sprache / Language"></button><div class="timer" id="timer">0:00</div></div>
+  </header>
+
+  <div class="modes" role="group" aria-label="Mode">
+    <button id="m-daily" aria-pressed="true" data-t="today"></button>
+    <button id="m-4" aria-pressed="false" data-t="easy"></button>
+    <button id="m-6" aria-pressed="false" data-t="med"></button>
+    <button id="m-8" aria-pressed="false" data-t="hard"></button>
+  </div>
+
+  <div class="boardbox">
+    <div class="bwrap">
+      <div class="board" id="board" role="grid" aria-label="Board"></div>
+      <svg class="links" id="links" aria-hidden="true"></svg>
+    </div>
+    <div class="loading" id="loading" hidden data-t="loading"></div>
+  </div>
+  <div class="pad" id="pad" aria-label="Numbers"></div>
+  <div class="status" id="status" aria-live="polite"></div>
+
+  <div class="tools">
+    <button id="undo" data-t="undo"></button>
+    <button id="hint" data-t="hint"></button>
+    <button id="clear" data-t="clear"></button>
+    <button id="next" hidden data-t="next"></button>
+    <button id="result" hidden data-t="result"></button>
+  </div>
+
+  <details class="rules" id="rules">
+    <summary data-t="how"></summary>
+    <ol data-h="rules"></ol>
+    <div class="ex" aria-hidden="true"><span class="p">3</span><span>1</span><span>1</span><span class="p">3</span></div>
+    <p data-t="howp"></p>
+  </details>
+  <p class="foot"><span data-t="foot"></span> © 2026 Philipp · <a href="https://github.com/philippru/walzer">GitHub</a></p>
+</div>
+
+<div class="win" id="win" hidden role="dialog" aria-modal="true" aria-labelledby="wint">
+  <div class="card">
+    <h2 id="wint" data-t="won"></h2>
+    <div class="big" id="wtime">0:00</div>
+    <p id="wtext"></p>
+    <div class="row">
+      <button class="btn primary" id="share" data-t="share"></button>
+      <button class="btn" id="wclose" data-t="close"></button>
+    </div>
+  </div>
+</div>
+
+<script>
+function rng(seed){let a=seed>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(a,r){for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+// count distinct number-grids consistent with clues (null = empty), up to limit
+function wsolve(N,clue,limit=2,cap=200000){
+  const val=clue.slice(),mate=new Int16Array(N*N).fill(-1);const found=new Set();let steps=0,first=null;
+  function rec(){
+    if(found.size>=limit||++steps>cap)return;
+    let x=-1;for(let j=0;j<N*N;j++)if(mate[j]<0){x=j;break}
+    if(x<0){const k=val.join(',');if(!found.has(k)){found.add(k);if(!first)first=val.slice()}return}
+    const r=Math.floor(x/N),c=x%N;
+    for(let d=1;d<N;d++){
+      if(clue[x]!=null&&clue[x]!==d)continue;
+      for(const y of [c+d<N?x+d:-1,r+d<N?x+d*N:-1]){
+        if(y<0||mate[y]>=0)continue;if(clue[y]!=null&&clue[y]!==d)continue;
+        mate[x]=y;mate[y]=x;const ox=val[x],oy=val[y];val[x]=d;val[y]=d;
+        rec();mate[x]=-1;mate[y]=-1;val[x]=ox;val[y]=oy;
+        if(found.size>=limit||steps>cap)return}}
+  }
+  rec();return{count:found.size,first,capped:steps>cap}
+}
+function wgenerate(N,seed){
+  const r=rng(seed);
+  for(let attempt=0;attempt<200;attempt++){
+    const mate=new Int16Array(N*N).fill(-1),val=new Array(N*N).fill(0);let steps=0;
+    const ok=(function rec(){
+      if(++steps>5000)return false;
+      let x=-1;for(let j=0;j<N*N;j++)if(mate[j]<0){x=j;break}
+      if(x<0)return true;
+      const r0=Math.floor(x/N),c=x%N,opts=[];
+      for(let d=1;d<N;d++){if(c+d<N&&mate[x+d]<0)opts.push([x+d,d]);if(r0+d<N&&mate[x+d*N]<0)opts.push([x+d*N,d])}
+      // weighted shuffle favouring longer distances a bit
+      const w=opts.map(([y,d])=>Math.pow(r(),1/(0.6+d*0.5)));const order=opts.map((o,i)=>i).sort((a,b)=>w[b]-w[a]);
+      for(const i of order){const[y,d]=opts[i];mate[x]=y;mate[y]=x;val[x]=d;val[y]=d;if(rec())return true;mate[x]=-1;mate[y]=-1}
+      return false})();
+    if(!ok)continue;
+    // need variety
+    const cnt={};val.forEach(v=>cnt[v]=(cnt[v]||0)+1);if((cnt[1]||0)>N*N*0.45)continue;
+    // remove clues
+    const clue=val.slice();
+    for(const j of shuffle([...Array(N*N).keys()],r)){const keep=clue[j];clue[j]=null;const s=wsolve(N,clue);if(s.count!==1||s.capped)clue[j]=keep}
+    return{N,clue,solution:val,attempt}
+  }
+  return null}
+
+
+{
+const $=id=>document.getElementById(id);
+const store={get(k){try{return JSON.parse(localStorage.getItem('walzer:'+k))}catch(e){return null}},set(k,v){try{localStorage.setItem('walzer:'+k,JSON.stringify(v))}catch(e){}}};
+const T={
+de:{today:'Heute',easy:'Leicht 4×4',med:'Mittel 6×6',hard:'Schwer 8×8',loading:'Das Parkett wird vorbereitet …',undo:'Rückgängig',clear:'Leeren',hint:'Hinweis',next:'Neues Rätsel',result:'Ergebnis anzeigen',won:'Alle tanzen!',share:'Ergebnis kopieren',copied:'Kopiert!',close:'Schließen',how:'So wird gespielt',
+ rules:['Fülle jedes Feld mit einer Zahl.','Jede Zahl braucht einen <b>Tanzpartner</b>: dieselbe Zahl, genau <b>so viele Felder entfernt</b> – in derselben Zeile oder Spalte.','Jedes Feld tanzt mit <b>genau einem</b> Partner. Was dazwischen liegt, spielt keine Rolle.'],
+ howp:'Beispiel oben: Die beiden 3er stehen genau 3 Felder auseinander, die 1er direkt nebeneinander. Tippe ein Feld an und wähle eine Zahl. Gefundene Paare leuchten golden. Jedes Rätsel hat genau eine Lösung.',
+ foot:'Ein tägliches Zahlenrätsel aus Wien.',
+ solved:'Gelöst – jeder hat seinen Partner gefunden.',left:n=>`Noch ${n} ${n===1?'Feld':'Felder'} frei.`,bad:'Eine Zahl findet keinen möglichen Partner mehr.',nomatch:'Alles voll – aber nicht jeder hat einen Partner. Prüfe die rot markierten oder ungepaarten Felder.',
+ subD:(d,n)=>`Tagesrätsel #${d} · ${n}×${n}`,subP:n=>`Übung · ${n}×${n}`,fail:'Das hat nicht geklappt – bitte neu versuchen.',
+ winD:(d,s)=>`Tagesrätsel #${d} gelöst. Serie: ${s} ${s===1?'Tag':'Tage'}.`,winP:n=>`Übungsrätsel ${n}×${n} gelöst.`,hints:h=>` Hinweise: ${h}.`,nohint:' Ohne Hinweis!',
+ hintF:'Diese Zahl gehört hierher.',hintX:'Diese Zahl war falsch – jetzt korrigiert.',
+ shareD:(d,t,h)=>`Walzer #${d} · ${t} · ${h?h+' Hinweis'+(h>1?'e':''):'ohne Hinweis'}`,shareP:(n,t)=>`Walzer ${n}×${n} · ${t}`,
+ cell:(r,c,v)=>`Zeile ${r}, Spalte ${c}: ${v||'leer'}`,erase:'Löschen',other:'EN',title:'Walzer – Zahlenrätsel aus Wien'},
+en:{today:'Today',easy:'Easy 4×4',med:'Medium 6×6',hard:'Hard 8×8',loading:'Polishing the dance floor …',undo:'Undo',clear:'Clear',hint:'Hint',next:'New puzzle',result:'Show result',won:'Everyone’s dancing!',share:'Copy result',copied:'Copied!',close:'Close',how:'How to play',
+ rules:['Fill every cell with a number.','Every number needs a <b>dance partner</b>: the same number, exactly <b>that many cells away</b> – in the same row or column.','Each cell dances with <b>exactly one</b> partner. Whatever lies in between doesn’t matter.'],
+ howp:'Example above: the two 3s are exactly 3 cells apart, the 1s sit right next to each other. Tap a cell and pick a number. Pairs you complete glow gold. Every puzzle has exactly one solution.',
+ foot:'A daily number puzzle from Vienna.',
+ solved:'Solved – everyone found a partner.',left:n=>`${n} ${n===1?'cell':'cells'} left.`,bad:'A number has no possible partner left.',nomatch:'Board is full – but not everyone has a partner. Check the red or unpaired cells.',
+ subD:(d,n)=>`Daily puzzle #${d} · ${n}×${n}`,subP:n=>`Practice · ${n}×${n}`,fail:'Something went wrong – please try again.',
+ winD:(d,s)=>`Daily puzzle #${d} solved. Streak: ${s} ${s===1?'day':'days'}.`,winP:n=>`Practice puzzle ${n}×${n} solved.`,hints:h=>` Hints: ${h}.`,nohint:' No hints!',
+ hintF:'This number belongs here.',hintX:'That number was wrong – fixed it.',
+ shareD:(d,t,h)=>`Walzer #${d} · ${t} · ${h?h+' hint'+(h>1?'s':''):'no hints'}`,shareP:(n,t)=>`Walzer ${n}×${n} · ${t}`,
+ cell:(r,c,v)=>`Row ${r}, column ${c}: ${v||'empty'}`,erase:'Erase',other:'DE',title:'Walzer – a number puzzle from Vienna'}};
+let lang=store.get('lang')||((navigator.language||'en').toLowerCase().startsWith('de')?'de':'en'),t=T[lang];
+const EPOCH=Date.UTC(2026,11,1);
+const dk=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const todayKey=()=>dk(new Date());
+function dayNo(){const d=new Date();return Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-EPOCH)/864e5)+1}
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function track(p){try{window.goatcounter&&window.goatcounter.count({path:'walzer-'+p,title:'walzer-'+p,event:true})}catch(e){}}
+
+let P=null,N=6,vals=[],hist=[],sel=-1,mode='daily',t0=0,elapsed=0,tick=null,done=false,hintsUsed=0;
+
+function analyse(){
+  const cand=v=>{};const st=new Array(N*N).fill('');const pairs=[];let empty=0,bad=false;
+  const partners=i=>{const v=vals[i];if(!v)return[];const r=Math.floor(i/N),c=i%N,out=[];
+    for(const[dr,dc]of[[-1,0],[1,0],[0,-1],[0,1]]){const rr=r+dr*v,cc=c+dc*v;if(rr<0||rr>=N||cc<0||cc>=N)continue;const j=rr*N+cc;if(vals[j]===v||!vals[j])out.push(j)}return out};
+  const P_=vals.map((v,i)=>partners(i));
+  for(let i=0;i<N*N;i++){if(!vals[i]){empty++;continue}if(!P_[i].length){st[i]='bad';bad=true}}
+  // certain pairs: both filled, each other's only filled-equal option and only option overall
+  for(let i=0;i<N*N;i++){if(!vals[i]||st[i])continue;const p=P_[i];if(p.length===1&&vals[p[0]]===vals[i]&&P_[p[0]].length===1&&P_[p[0]][0]===i){st[i]='paired';if(i<p[0])pairs.push([i,p[0]])}}
+  let won=false;
+  if(!empty&&!bad){won=wsolve(N,vals.slice(),1).count===1}
+  if(won){// show all pairs of the matching
+    pairs.length=0;const mate=new Int16Array(N*N).fill(-1);(function rec(){let x=-1;for(let j=0;j<N*N;j++)if(mate[j]<0){x=j;break}if(x<0)return true;const v=vals[x],r=Math.floor(x/N),c=x%N;for(const y of[c+v<N?x+v:-1,r+v<N?x+v*N:-1]){if(y<0||mate[y]>=0||vals[y]!==v)continue;mate[x]=y;mate[y]=x;if(rec())return true;mate[x]=-1;mate[y]=-1}return false})();
+    for(let i=0;i<N*N;i++){st[i]='paired';if(mate[i]>i)pairs.push([i,mate[i]])}}
+  return{st,pairs,empty,bad,won}}
+
+function render(){
+  const A=analyse(),bd=$('board');
+  bd.style.gridTemplateColumns=bd.style.gridTemplateRows=`repeat(${N},minmax(0,1fr))`;bd.classList.toggle('small',N>=8);
+  const sv=sel>=0?vals[sel]:0;let h='';
+  for(let i=0;i<N*N;i++){const r=Math.floor(i/N),c=i%N,cl=['c'];if((r+c)%2)cl.push('alt');if(P.clue[i]!=null)cl.push('given');if(i===sel)cl.push('sel');else if(sv&&vals[i]===sv)cl.push('same');if(A.st[i])cl.push(A.st[i]);
+    h+=`<button class="${cl.join(' ')}" data-i="${i}" role="gridcell" aria-label="${t.cell(r+1,c+1,vals[i])}">${vals[i]||''}</button>`}
+  bd.innerHTML=h;
+  const L=$('links');L.setAttribute('viewBox',`0 0 ${N} ${N}`);L.setAttribute('preserveAspectRatio','none');
+  L.innerHTML=A.pairs.filter(([a,b])=>!done&&(a===sel||b===sel)).map(([a,b])=>{const x1=a%N+.5,y1=Math.floor(a/N)+.5,x2=b%N+.5,y2=Math.floor(b/N)+.5;return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#e9c37a" stroke-opacity=".7" stroke-width=".07" stroke-linecap="round"/>`}).join('');
+  $('pad').style.setProperty('--n',N);$('pad').innerHTML=Array.from({length:N-1},(_,k)=>`<button data-v="${k+1}">${k+1}</button>`).join('')+`<button data-v="0" aria-label="${t.erase}">⌫</button>`;
+  $('status').textContent=done?t.solved:A.bad?t.bad:A.empty?t.left(A.empty):t.nomatch;
+  if(A.won&&!done)win();
+}
+function setSub(){$('sub').textContent=mode==='daily'?t.subD(dayNo(),N):t.subP(N)}
+function applyLang(){t=T[lang];document.documentElement.lang=lang;document.title=t.title;$('lang').textContent=t.other;
+  document.querySelectorAll('[data-t]').forEach(el=>el.textContent=t[el.dataset.t]);
+  document.querySelector('[data-h=rules]').innerHTML=t.rules.map(x=>`<li>${x}</li>`).join('');if(P){setSub();render()}}
+function persist(){if(mode==='daily'&&P)store.set('day-'+todayKey(),{vals,elapsed,done,hintsUsed})}
+function startTimer(){clearInterval(tick);t0=Date.now()-elapsed*1000;tick=setInterval(()=>{elapsed=Math.floor((Date.now()-t0)/1000);$('timer').textContent=fmt(elapsed);persist()},1000)}
+function load(p,saved){
+  P=p;N=p.N;vals=p.clue.map(v=>v==null?0:v);hist=[];done=false;hintsUsed=0;elapsed=0;sel=-1;
+  if(saved){vals=saved.vals;elapsed=saved.elapsed||0;done=!!saved.done;hintsUsed=saved.hintsUsed||0}
+  $('timer').textContent=fmt(elapsed);$('next').hidden=mode==='daily';$('result').hidden=!done;setSub();render();
+  if(!done)startTimer();else clearInterval(tick)}
+let worker=null;
+function makeWorker(){const src=[rng,shuffle,wsolve,wgenerate].map(f=>f.toString()).join('\n')+'\nonmessage=e=>postMessage(wgenerate(e.data.N,e.data.seed))';
+  try{return new Worker(URL.createObjectURL(new Blob([src],{type:'text/javascript'})))}catch(e){return null}}
+function gen(n,seed,cb){$('loading').hidden=false;clearInterval(tick);
+  const fin=p=>{$('loading').hidden=true;if(!p){$('status').textContent=t.fail;return}cb(p)};
+  if(!worker)worker=makeWorker();
+  if(worker){worker.onmessage=e=>fin(e.data);worker.onerror=()=>{worker=null;setTimeout(()=>fin(wgenerate(n,seed)),30)};worker.postMessage({N:n,seed})}
+  else setTimeout(()=>fin(wgenerate(n,seed)),30)}
+function setMode(id){document.querySelectorAll('.modes button').forEach(b=>b.setAttribute('aria-pressed',b.id===id))}
+function startDaily(){mode='daily';setMode('m-daily');const k=todayKey(),c=store.get('puz-'+k),s=store.get('day-'+k);
+  if(c){load(c,s);return}gen(6,dayNo()*7919+101,p=>{store.set('puz-'+k,p);load(p,s)})}
+function startPractice(n){mode='p'+n;setMode('m-'+n);gen(n,Math.floor(Math.random()*1e9),p=>load(p,null))}
+function showWin(){const sk=store.get('streak')||{n:1};$('wtime').textContent=fmt(elapsed);
+  $('wtext').textContent=(mode==='daily'?t.winD(dayNo(),sk.n||1):t.winP(N))+(hintsUsed?t.hints(hintsUsed):t.nohint);
+  $('share').textContent=t.share;$('win').hidden=false;$('wclose').focus()}
+function win(){track(mode==='daily'?'solved-daily':'solved-'+N+'x'+N);done=true;sel=-1;$('result').hidden=false;clearInterval(tick);persist();
+  if(mode==='daily'){const s=store.get('streak')||{last:null,n:0,best:0};if(s.last!==todayKey()){const y=new Date();y.setDate(y.getDate()-1);s.n=s.last===dk(y)?s.n+1:1;s.last=todayKey();s.best=Math.max(s.best,s.n);store.set('streak',s)}}
+  showWin();render()}
+function setVal(v){if(done||sel<0||P.clue[sel]!=null)return;if(vals[sel]===v)return;hist.push(vals.slice());vals[sel]=v;persist();render()}
+
+$('board').addEventListener('click',e=>{const b=e.target.closest('.c');if(!b||done)return;const i=+b.dataset.i;sel=P.clue[i]!=null?(sel===i?-1:i):i;render();const nb=$('board').querySelector(`[data-i="${sel}"]`);if(nb)nb.focus()});
+$('pad').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setVal(+b.dataset.v)});
+document.addEventListener('keydown',e=>{if(!P||done||!$('win').hidden)return;
+  if(/^[0-9]$/.test(e.key)){const v=+e.key;if(v<N){setVal(v);e.preventDefault()}return}
+  if(e.key==='Backspace'||e.key==='Delete'){setVal(0);e.preventDefault();return}
+  const mv={ArrowUp:-N,ArrowDown:N,ArrowLeft:-1,ArrowRight:1}[e.key];if(mv===undefined)return;e.preventDefault();
+  const j=sel<0?0:sel+mv;if(j>=0&&j<N*N&&!(mv===1&&j%N===0)&&!(mv===-1&&sel%N===0)){sel=j;render();const nb=$('board').querySelector(`[data-i="${sel}"]`);if(nb)nb.focus()}});
+$('undo').onclick=()=>{if(done||!hist.length)return;vals=hist.pop();persist();render()};
+$('clear').onclick=()=>{if(done)return;hist.push(vals.slice());vals=P.clue.map(v=>v==null?0:v);persist();render()};
+$('hint').onclick=()=>{if(done||!P)return;let pick=-1,wrong=false;
+  for(let i=0;i<N*N;i++)if(vals[i]&&vals[i]!==P.solution[i]){pick=i;wrong=true;break}
+  if(pick<0){const em=[];vals.forEach((v,i)=>{if(!v)em.push(i)});if(!em.length)return;pick=em[Math.floor(Math.random()*em.length)]}
+  hist.push(vals.slice());vals[pick]=P.solution[pick];hintsUsed++;if(hintsUsed===1)track('hint-used');sel=pick;persist();render();
+  const el=$('board').querySelector(`[data-i="${pick}"]`);if(el)el.classList.add('hint');$('status').textContent=wrong?t.hintX:t.hintF};
+$('next').onclick=()=>startPractice(N);$('result').onclick=showWin;
+$('m-daily').onclick=startDaily;[4,6,8].forEach(n=>$('m-'+n).onclick=()=>startPractice(n));
+$('wclose').onclick=()=>{$('win').hidden=true};$('win').addEventListener('click',e=>{if(e.target.id==='win')$('win').hidden=true});
+$('share').onclick=async()=>{const txt=mode==='daily'?t.shareD(dayNo(),fmt(elapsed),hintsUsed):t.shareP(N,fmt(elapsed));
+  try{await navigator.clipboard.writeText(txt);$('share').textContent=t.copied}catch(e){$('wtext').textContent=txt}setTimeout(()=>$('share').textContent=t.share,2500)};
+$('lang').onclick=()=>{lang=lang==='de'?'en':'de';store.set('lang',lang);applyLang()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)clearInterval(tick);else if(P&&!done&&$('loading').hidden)startTimer()});
+if(!store.get('seenRules'))$('rules').open=true;store.set('seenRules',1);
+applyLang();startDaily();
+}
+</script>
+<script data-goatcounter="https://gloriette.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
